@@ -1,0 +1,57 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Experimental outcome and interpretation (Step 6, item 5)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\textbf{Baseline vs adapted accuracy (H3).} Table~\ref{tab:acc} compares the untouched model with the three adapted ones. All improve ANLS by about 8 points (EM by only 1--3) and none differs measurably from another: DoRA brings no accuracy benefit here.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+Model (mean $\pm$ s.d.\ over 3 seeds) & ANLS & EM & Trainable\\
+\midrule
+Zero-shot baseline & 53.5 & 51.0 & --\\
+LoRA $r{=}4$ & $61.7\pm1.5$ & $53.5\pm1.0$ & 0.73\%\\
+DoRA $r{=}4$ & $62.0\pm1.9$ & $53.7\pm0.6$ & 0.82\%\\
+Full FT (lr $5\times10^{-6}$) & $61.5\pm1.0$ & $52.2\pm0.8$ & 100\%\\
+\bottomrule
+\end{tabular}
+\caption{Accuracy. Paired bootstrap ANLS differences: DoRA$-$LoRA $+0.3$ [95\% CI $-1.2,+1.9$]; FT$-$LoRA $-0.2$ [$-3.5,+3.0$]; FT$-$DoRA $-0.5$ [$-3.8,+2.6$].}
+\label{tab:acc}
+\end{table}
+
+\textbf{Magnitude--direction coupling (H1, H2).} Table~\ref{tab:rho} gives the correlation under five analysis views. The \emph{ordering} is robust: LoRA has the highest correlation in all 10 view$\times$tower cells and DoRA is at or above FT in 9 of 10 (not V5, text), so DoRA moves the update pattern from LoRA's toward FT's without reaching it. The paper's \emph{signs} do not carry over: DoRA is positive in V3, V4 and V5-vision, so the paper's $-0.31$ is not robustly reproduced. Pooling checkpoints (V4) makes every method positive, since training progress alone grows $\Delta M$ and $\Delta D$ together.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+& \multicolumn{3}{c}{Vision tower} & \multicolumn{3}{c}{Text tower}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+View & LoRA & DoRA & FT & LoRA & DoRA & FT\\
+\midrule
+\emph{Paper (VL-BART, query)} & \multicolumn{6}{c}{LoRA $+0.83$\quad DoRA $-0.31$\quad FT $-0.62$}\\
+\midrule
+V1 all matrices, final checkpoint & $+0.71$ & $-0.16$ & $-0.28$ & $+0.23$ & $-0.10$ & $-0.11$\\
+V2 as V1, matrix type controlled & $+0.25$ & $\phantom{+}0.00$ & $+0.01$ & $+0.12$ & $+0.01$ & $-0.13$\\
+V3 query only, final checkpoint & $+0.37$ & $+0.18$ & $-0.79$ & $+0.56$ & $+0.28$ & $-0.36$\\
+V4 query only, 4 checkpoints pooled & $+0.91$ & $+0.90$ & $+0.26$ & $+0.67$ & $+0.48$ & $+0.11$\\
+V5 all matrices, input-channel axis & $+0.34$ & $+0.18$ & $-0.36$ & $+0.10$ & $-0.25$ & $-0.10$\\
+\bottomrule
+\end{tabular}
+\caption{Pearson $\rho(\Delta M,\Delta D)$ across weight matrices, mean over 3 seeds (per-seed ranges within 0.15 except V2 LoRA vision and V3 vision). V2 de-means within each module type; V3--V4 mimic the paper's query-matrix setting. V2--V5 were added after inspecting Fig.~\ref{fig:scatter} (post-hoc).}
+\label{tab:rho}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figures/fig1b_dm_dd_scatter_vision.png}
+\caption{$\Delta M$ against $\Delta D$ per matrix, vision tower (seed 42, final checkpoint, view V1). The low-left cluster in LoRA's panel is the 12 vision \texttt{fc2} matrices; without them LoRA's $\rho$ falls from $+0.66$ to $-0.10$.}
+\label{fig:scatter}
+\end{figure}
+
+\textbf{Matrix type as a confounder, and H2.} The large V1 contrast (LoRA vision $+0.71$ against DoRA $-0.16$) is inflated by composition: vision \texttt{fc2} matrices have half the $\Delta M$ of other types (Fig.~\ref{fig:scatter}), creating a between-type trend. Controlling for type (V2) cuts LoRA's $\rho$ to $+0.25$ / $+0.12$ (vision / text, positive in every seed) while DoRA is about 0 and FT is 0 to $-0.13$. H2 is only partly supported: the ordering holds within each tower and LoRA's coupling is larger in the vision tower in four of five views (not V3), but DoRA's reduction relative to LoRA is larger there only in V1 and V2, the views most affected by matrix type.
+
+\textbf{Further observations} (seed 42 only). At $r{=}16$ DoRA's vision $\rho$ is higher than at $r{=}4$ ($+0.26$ against $-0.16$, V1), i.e.\ less decoupling. DoRA moves magnitude 12--14$\times$ more than LoRA at the same $\Delta D$ (cause untested, possibly the learning rate on $m$). Adapting only the text tower reached ANLS 63.6 / EM 55.5, against 62.0 / 50.5 for vision-only.
+
+\textbf{Conclusion and limitations.} The claim transfers partially. LoRA couples magnitude and direction more strongly than DoRA or FT, and DoRA falls between LoRA and FT (or ties one); this is stable over seeds and nearly every analysis variant. The paper's sign pattern (DoRA negative like FT) depends on matrix-type mixing, the axis and checkpoint pooling, and DoRA gives no measurable accuracy gain here. Caveats: one task, one 256M model, one short epoch; FT is learning-rate sensitive; the query-only views have 12 / 30 matrices.

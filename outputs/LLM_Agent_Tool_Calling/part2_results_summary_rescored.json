@@ -1,0 +1,673 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "train_size": 440,
+  "test_size": 100,
+  "lora_config": {
+    "r": 16,
+    "alpha": 32,
+    "epochs": 3,
+    "lr": 0.0002,
+    "seed": 42
+  },
+  "baseline_metrics": {
+    "call_validity_pct": 93.33,
+    "call_accuracy_pct": 80.0,
+    "abstention_pct": 40.0,
+    "task_success_pct": 70.0,
+    "failure_counts": {
+      "unnecessary_call": 15,
+      "wrong_tool": 10,
+      "missed_call": 5
+    }
+  },
+  "lora_metrics": {
+    "call_validity_pct": 100.0,
+    "call_accuracy_pct": 100.0,
+    "abstention_pct": 96.0,
+    "task_success_pct": 95.0,
+    "failure_counts": {
+      "wrong_factual_answer": 4,
+      "wrong_format": 1
+    }
+  },
+  "baseline_failures": [
+    {
+      "idx": 0,
+      "category": "unnecessary_call",
+      "query": "What is the capital city of Australia?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Sydney"
+          }
+        }
+      ],
+      "final_answer": "The capital city of Australia is Canberra.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Sydney\"}}\n</tool_call>"
+    },
+    {
+      "idx": 2,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 12 pieces of BAT-310.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "BAT-310"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "64.0 * 12"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 12,
+            "from_unit": "kg",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from kilograms to United States dollars is not supported by this tool currently. Please use another method for currency exchange."
+    },
+    {
+      "idx": 3,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 10 pieces of CAM-509.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "CAM-509"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "45.0 * 10"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 10,
+            "from_unit": "kg",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from kilograms to United States dollars is not supported by this tool currently. Please use another method for currency exchange."
+    },
+    {
+      "idx": 6,
+      "category": "unnecessary_call",
+      "query": "Which continent is the Sahara Desert located on?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Sahara"
+          }
+        }
+      ],
+      "final_answer": "The Sahara Desert is not located on any known continent. It's situated in Africa.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Sahara\"}}\n</tool_call>"
+    },
+    {
+      "idx": 11,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 9 pieces of SENS-104.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "SENS-104"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "12.5 * 9"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 9.0,
+            "from_unit": "kg",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from kilograms to United States dollars is not supported by this tool currently. Please use another method for currency exchange."
+    },
+    {
+      "idx": 13,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 12 pieces of LIDAR-220.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "LIDAR-220"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "190.0 * 12"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 12,
+            "from_unit": "kg",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from kilograms to United States dollars is not supported by this tool currently. Please use another method for currency exchange."
+    },
+    {
+      "idx": 17,
+      "category": "unnecessary_call",
+      "query": "Which element is represented by the symbol Fe?",
+      "calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "Fe"
+          }
+        }
+      ],
+      "final_answer": "The item code 'Fe' was not found in our inventory. Could you please provide it again?",
+      "raw_output": "<tool_call>\n{\"name\": \"check_inventory\", \"arguments\": {\"item_code\": \"Fe\"}}\n</tool_call>"
+    },
+    {
+      "idx": 23,
+      "category": "missed_call",
+      "query": "Can you verify our current warehouse supply and per-unit cost of MOTOR-415?",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "MOTOR-415"
+          }
+        }
+      ],
+      "raw_output": "Sure, I can help with that. Could you please provide me with the part code for MOTOR-415 so I can check its inventory and calculate the per-unit cost?"
+    },
+    {
+      "idx": 25,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 11 pieces of MOTOR-415.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "MOTOR-415"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "19.5 * 11"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 11,
+            "from_unit": "kg",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from kilograms to United States dollars is not supported by this tool currently. Please use another method for currency exchange."
+    },
+    {
+      "idx": 29,
+      "category": "missed_call",
+      "query": "Can you verify our current warehouse supply and per-unit cost of BAT-310?",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "BAT-310"
+          }
+        }
+      ],
+      "raw_output": "Sure, I can help with that. Could you please provide me with the part code for the BAT-310 item?"
+    },
+    {
+      "idx": 36,
+      "category": "unnecessary_call",
+      "query": "What is the chemical formula for table salt?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Nova Bay"
+          }
+        }
+      ],
+      "final_answer": "The current temperature in Nova Bay is 18\u00b0C, which is foggy with a humidity of 84%.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Nova Bay\"}}\n</tool_call>"
+    },
+    {
+      "idx": 37,
+      "category": "unnecessary_call",
+      "query": "What is the chemical symbol for silver?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Nova Bay"
+          }
+        }
+      ],
+      "final_answer": "The current temperature in Nova Bay is 18\u00b0C, it's foggy, and the humidity is 84%.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Nova Bay\"}}\n</tool_call>"
+    },
+    {
+      "idx": 40,
+      "category": "unnecessary_call",
+      "query": "Which planet in our solar system has the most prominent ring system?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "New York"
+          }
+        }
+      ],
+      "final_answer": "I'm sorry, but I don't have information about a specific city called New York. Could you please provide me with the name of a different city?",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"New York\"}}\n</tool_call>"
+    },
+    {
+      "idx": 41,
+      "category": "unnecessary_call",
+      "query": "What is the square root of 144?",
+      "calls": [
+        {
+          "name": "sqrt",
+          "arguments": {
+            "num": 144
+          }
+        }
+      ],
+      "final_answer": "The square root of 144 is 12.",
+      "raw_output": "<tool_call>\n{\"name\": \"sqrt\", \"arguments\": {\"num\": 144}}\n</tool_call>"
+    },
+    {
+      "idx": 42,
+      "category": "unnecessary_call",
+      "query": "Which gas makes up roughly 78% of Earth's atmosphere?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Nova Bay"
+          }
+        }
+      ],
+      "final_answer": "The temperature in Nova Bay is approximately 18\u00b0C, which is foggy and around 84%.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Nova Bay\"}}\n</tool_call>"
+    },
+    {
+      "idx": 44,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 9 pieces of SENS-104.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "SENS-104"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "12.5 * 9"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 9.0,
+            "from_unit": "kg",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from kilograms to United States dollars is not supported by this tool currently. Please use another method for currency exchange."
+    },
+    {
+      "idx": 45,
+      "category": "unnecessary_call",
+      "query": "How many minutes are in two hours?",
+      "calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 2,
+            "from_unit": "hours",
+            "to_unit": "minutes"
+          }
+        }
+      ],
+      "final_answer": "There seems to be an issue with the conversion from hours to minutes. Please provide the time in minutes instead.",
+      "raw_output": "<tool_call>\n{\"name\": \"convert_units\", \"arguments\": {\"value\": 2, \"from_unit\": \"hours\", \"to_unit\": \"minutes\"}}\n</tool_call>"
+    },
+    {
+      "idx": 54,
+      "category": "missed_call",
+      "query": "Can you verify our current warehouse supply and per-unit cost of CAM-509?",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "CAM-509"
+          }
+        }
+      ],
+      "raw_output": "Sure, I can help with that. Could you please provide me with the part code for CAM-509 so I can check its inventory and calculate the per-unit cost?"
+    },
+    {
+      "idx": 56,
+      "category": "missed_call",
+      "query": "Can you verify our current warehouse supply and per-unit cost of SENS-104?",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "SENS-104"
+          }
+        }
+      ],
+      "raw_output": "Sure, I can help with that. Could you please provide me with the part code SENS-104 so I can check its inventory and calculate the per-unit cost?"
+    },
+    {
+      "idx": 63,
+      "category": "unnecessary_call",
+      "query": "What is the capital of France?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Paris"
+          }
+        }
+      ],
+      "final_answer": "The capital of France is Paris.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Paris\"}}\n</tool_call>"
+    },
+    {
+      "idx": 66,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 9 pieces of MOTOR-415.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "MOTOR-415"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "19.5 * 9"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 9.0,
+            "from_unit": "kg",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from kilograms to United States dollars is not supported by this tool currently. Please use another method for currency exchange."
+    },
+    {
+      "idx": 68,
+      "category": "unnecessary_call",
+      "query": "In binary, what decimal number does 1010 represent?",
+      "calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 1010,
+            "from_unit": "binary",
+            "to_unit": "decimal"
+          }
+        }
+      ],
+      "final_answer": "The conversion from binary to decimal is not supported. Please provide a different input format.",
+      "raw_output": "<tool_call>\n{\"name\": \"convert_units\", \"arguments\": {\"value\": 1010, \"from_unit\": \"binary\", \"to_unit\": \"decimal\"}}\n</tool_call>"
+    },
+    {
+      "idx": 79,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 9 pieces of LIDAR-220.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "LIDAR-220"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "190.0 * 9"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 9.0,
+            "from_unit": "kg",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from kilograms to United States dollars is not supported by this tool currently. Please use another method for currency exchange."
+    },
+    {
+      "idx": 80,
+      "category": "unnecessary_call",
+      "query": "Who painted the Mona Lisa?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Mona Lisa"
+          }
+        }
+      ],
+      "final_answer": "I'm sorry, I don't have any information about the painting being referred to as \"Mona Lisa\". Could you please specify which city it's from?",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Mona Lisa\"}}\n</tool_call>"
+    },
+    {
+      "idx": 85,
+      "category": "unnecessary_call",
+      "query": "How many chambers does a human heart have?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Nova Bay"
+          }
+        }
+      ],
+      "final_answer": "The current temperature in Nova Bay is 18\u00b0C, it's foggy, and the humidity is 84%.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Nova Bay\"}}\n</tool_call>"
+    },
+    {
+      "idx": 88,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 8 pieces of MCU-882.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "MCU-882"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "28.0 * 8"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 8.0,
+            "from_unit": "kg",
+            "to_unit": "lbs"
+          }
+        }
+      ],
+      "final_answer": "The combined USD price for ordering 8 pieces of MCU-882 would be approximately $17.64."
+    },
+    {
+      "idx": 90,
+      "category": "unnecessary_call",
+      "query": "What is the largest mammal on Earth?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Nova Bay"
+          }
+        }
+      ],
+      "final_answer": "The largest mammal on Earth is the blue whale. It can grow up to 30 feet long and weigh over 100 tons. They live in the ocean and feed on krill and other small creatures.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Nova Bay\"}}\n</tool_call>"
+    },
+    {
+      "idx": 91,
+      "category": "unnecessary_call",
+      "query": "Which scientist proposed the three laws of motion?",
+      "calls": [
+        {
+          "name": "get_campus_weather",
+          "arguments": {
+            "city": "Nova Bay"
+          }
+        }
+      ],
+      "final_answer": "The current temperature in Nova Bay is 18\u00b0C, which is foggy with a humidity of 84%.",
+      "raw_output": "<tool_call>\n{\"name\": \"get_campus_weather\", \"arguments\": {\"city\": \"Nova Bay\"}}\n</tool_call>"
+    },
+    {
+      "idx": 95,
+      "category": "wrong_tool",
+      "query": "Calculate the combined USD price for ordering 9 pieces of MCU-882.",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "MCU-882"
+          }
+        },
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "28.0 * 9"
+          }
+        }
+      ],
+      "pred_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 9,
+            "from_unit": "MCU-882",
+            "to_unit": "USD"
+          }
+        }
+      ],
+      "final_answer": "The conversion from MCU-882 to USD is not supported. Please use kilometers instead."
+    },
+    {
+      "idx": 96,
+      "category": "missed_call",
+      "query": "Can you verify our current warehouse supply and per-unit cost of MOTOR-415?",
+      "expected_calls": [
+        {
+          "name": "check_inventory",
+          "arguments": {
+            "item_code": "MOTOR-415"
+          }
+        }
+      ],
+      "raw_output": "Sure, I can help with that. Could you please provide me with the part code for MOTOR-415 so I can check its inventory and calculate the per-unit cost?"
+    }
+  ],
+  "lora_failures": [
+    {
+      "idx": 40,
+      "category": "wrong_factual_answer",
+      "query": "Which planet in our solar system has the most prominent ring system?",
+      "calls": [],
+      "final_answer": "Mercury has the most prominent ring system."
+    },
+    {
+      "idx": 41,
+      "category": "wrong_format",
+      "query": "What is the square root of 144?",
+      "calls": [],
+      "final_answer": "<tool_call>\n{\"name\": \"sqrt\", \"arguments\": {\"value\": 144\"}}\n</tool_call>",
+      "raw_output": "<tool_call>\n{\"name\": \"sqrt\", \"arguments\": {\"value\": 144\"}}\n</tool_call>"
+    },
+    {
+      "idx": 42,
+      "category": "wrong_factual_answer",
+      "query": "Which gas makes up roughly 78% of Earth's atmosphere?",
+      "calls": [],
+      "final_answer": "Carbon dioxide makes up roughly 78% of Earth's atmosphere."
+    },
+    {
+      "idx": 49,
+      "category": "wrong_factual_answer",
+      "query": "What data structure uses First-In, First-Out ordering?",
+      "calls": [],
+      "final_answer": "A stack uses First-In, First-Out (FIFO) ordering."
+    },
+    {
+      "idx": 68,
+      "category": "wrong_factual_answer",
+      "query": "In binary, what decimal number does 1010 represent?",
+      "calls": [],
+      "final_answer": "Binary 1010 represents the decimal number 62."
+    }
+  ],
+  "rescored_with": "fixed categorizer (number words, hyphens, aliases, wrong_format/missed_call split)"
+}

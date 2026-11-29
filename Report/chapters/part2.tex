@@ -1,0 +1,57 @@
+\small\setlength{\parskip}{0.3em}\setlist[itemize]{itemsep=0pt,topsep=1pt}
+\renewcommand{\sect}[1]{\par\vspace{1pt}\noindent{\large\bfseries #1}\par\nopagebreak\vspace{-4pt}}
+\sect{1. Setup}
+\begin{itemize}
+\item \textbf{Agent and tools:} Qwen2.5-0.5B-Instruct in a loop (generate, parse \texttt{<tool\_call>} JSON, execute, feed back result); stops on a plain answer or after 4 steps. Four tools over made-up data: \texttt{get\_campus\_weather}, \texttt{check\_inventory}, \texttt{convert\_units}, \texttt{calculate}.
+\item \textbf{Data:} (templates). Train: 440 requests (weather 100, inventory 100, conversion 80, arithmetic 60, two-step 40, no tool 60). Test: 100 (75 tool, 25 no-tool), disjoint phrasing (86 unique; all 10 two-step items share one template). \emph{Stress set:} 100 requests, unseen phrasings, larger numbers, 30 abstention questions including tool-adjacent traps.
+\item \textbf{LoRA:} $r{=}16$, $\alpha{=}32$, dropout 0.05 on all attention and MLP projections (8.8M trainable, 1.75\%); lr $2\times10^{-4}$, 3 epochs, fp16, seed 42; loss on assistant turns.
+\end{itemize}
+
+\sect{2. Results}
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{4}{c}{Main test (100)} & \multicolumn{4}{c}{Stress set (100)}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+& Valid & Acc. & Abst. & Succ. & Valid & Acc. & Abst. & Succ.\\
+\midrule
+Baseline & 93.3 & 80.0 & 40.0 & 70.0 & 100 & 72.9 & 46.7 & 60.0\\
+Baseline + better prompt & 98.7 & 84.0 & 36.0 & 68.0 & -- & -- & -- & --\\
+LoRA & 100 & 100 & 96.0 & 95.0 & 97.1 & 90.0 & 100 & 85.0\\
+\bottomrule
+\end{tabular}
+\caption{Call validity, call accuracy, abstention, task success (\%). Three same-seed LoRA runs gave 95, 92, 95\% main-test success.}
+\end{table}
+
+\sect{3. Failure Analysis}
+Table~\ref{tab:fail} covers all failures on both sets (baseline 30 + 40, LoRA 5 + 15).
+\begin{itemize}
+\item \textbf{Fixed (the model now behaves correctly).} The baseline often calls a tool when none is needed (weather for ``capital of Australia''), treats every ``combined price'' question as a unit conversion (\texttt{convert\_units}, kg$\to$USD) and sometimes asks for a part code instead of calling. LoRA removes almost all of this.
+\item \textbf{Not fixed (both models still fail).} On the stress set both models drop the brackets in arithmetic such as \texttt{(256 + 43) * 3}, never seen in training. Both also struggle with two-step price questions at larger quantities than in training (2--6): the baseline stops after the inventory lookup 10 times, LoRA twice.
+\item \textbf{Introduced (new after fine-tuning).} LoRA wrote invalid JSON for two bracketed expressions (\texttt{"256 + 43" * 3}) and gives more wrong factual answers. Closed-book (no tools), the base model answers 24 of 25 no-tool questions correctly and LoRA 22, so part of the increase is knowledge lost in fine-tuning and the rest was hidden behind needless tool calls. (Two stress ``errors'', silica and neutrophils, are acceptable answers.)
+\end{itemize}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccl}
+\toprule
+Failure category & Base & LoRA & Outcome\\
+\midrule
+unnecessary call & 31 & 1 & fixed\\
+wrong tool & 15 & 0 & fixed\\
+missed call (asks instead of calling) & 5 & 0 & fixed\\
+wrong step count / ignored result & 12 & 2 & mostly fixed\\
+wrong argument & 4 & 3 & not fixed\\
+wrong format (invalid JSON) & 0 & 2 & introduced\\
+wrong factual answer & 3 & 12 & introduced / exposed\\
+\midrule
+Total (200 requests) & 70 & 20 & \\
+\bottomrule
+\end{tabular}
+\caption{Failure categories, main test and stress set combined.}
+\label{tab:fail}
+\end{table}
+
+\sect{4. Would a Better Prompt Suffice?}
+Probably not. An improved prompt (tool rules, a price recipe, ``no tool for general knowledge'') raised valid calls to 98.7\% but task success stayed at 68\% (70\% before): the same 10 price questions failed, now with an invented price. A prompt makes the output well formed, but it does not teach this small model which tool to pick or when to answer without one; fine-tuning did.

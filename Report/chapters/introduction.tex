@@ -1,0 +1,18 @@
+\sect{1. Introduction}
+\textbf{Central claim.} LoRA~\cite{hu2022lora} ties changes in the \emph{magnitude} and \emph{direction} of a weight matrix together, which limits what it can learn compared with full fine-tuning (FT). DoRA~\cite{liu2024dora} writes $W=m\,V/\lVert V\rVert_c$ and trains the magnitude $m$ separately from a LoRA-adapted direction $V$, so its updates are closer to FT's and it outperforms LoRA.
+
+\textbf{Concept tested (paper Sec.~3--4.1, Fig.~2).} For each weight matrix we measure
+\begin{itemize}
+\item magnitude change $\Delta M=\tfrac1k\sum_n|m^n_t-m^n_0|$,
+\item direction change $\Delta D=\tfrac1k\sum_n\bigl(1-\cos(V^n_t,W^n_0)\bigr)$,
+\end{itemize}
+and the correlation between them across matrices, at four training checkpoints. On VL-BART (query matrices) the paper reports \textbf{LoRA $+0.83$, DoRA $-0.31$, FT $-0.62$}: LoRA changes magnitude and direction proportionally, FT does not, and DoRA lies on FT's side (first row of Table~\ref{tab:rho}).
+
+\textbf{Hypotheses} for SmolVLM (SigLIP vision encoder + SmolLM2 text decoder) on DocVQA:
+\begin{itemize}
+\item \textbf{H1:} LoRA's $\Delta M$--$\Delta D$ correlation is positive; DoRA's is lower, closer to FT's.
+\item \textbf{H2:} This holds within each tower and is strongest in the vision encoder.
+\item \textbf{H3:} Any accuracy gain of DoRA over LoRA is small relative to seed noise.
+\end{itemize}
+The metric is the correlation itself; accuracy is only a side check (H3).
+

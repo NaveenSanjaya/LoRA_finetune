@@ -1,0 +1,11 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Experimental setup (Step 6, item 4)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\textbf{Model and data.} SmolVLM-256M-Instruct ($\approx$256M parameters, within the 500M limit). DocVQA~\cite{mathew2021docvqa} through the \texttt{nielsr/docvqa\_1200\_examples} subset: 1,000 training questions (its train split) and 200 test questions (its test split), identical in every run. Metrics are ANLS~\cite{biten2019anls} and normalised exact match (EM); zero-shot EM is 51.0\% normalised but 14.0\% on raw strings, because answers such as ``33.0.'' carry a trailing period.
+
+\textbf{Methods.} LoRA and DoRA with $r{=}4$, $\alpha{=}8$, dropout 0.05 on every linear projection of both towers (282 matrices: 72 vision, 210 text), lr $2\times10^{-4}$, fp16, one epoch of 125 optimiser steps, loss on answer tokens only. Full FT (the reference) uses fp32 weights with fp16 autocast and lr $5\times10^{-6}$; at $2\times10^{-5}$ it degraded the model (ANLS 50.0, below zero-shot) and is kept only as a sensitivity run. The three methods use seeds 42, 43 and 44; rank-16 and modality ablations use seed 42.
+
+\textbf{Measurement.} $\Delta M$ and $\Delta D$ are computed per matrix in fp32 from the unrounded effective weights (fp16 rounding would swamp LoRA's small updates; checked against PEFT's merge to $3$--$4\times10^{-4}$) at 25/50/75/100\% of training, along the output rows of $W\in\mathbb{R}^{\text{out}\times\text{in}}$, the axis PEFT's DoRA normalises. (The paper's ``columns'' are ambiguous; V5 reports the input-channel axis.) We report Pearson $\rho$ across matrices, split by tower; accuracy differences use a paired bootstrap over the 200 test questions (10k resamples).
+
+\textbf{Compute.} One RTX 3090, 4.5\,h for 14 runs; the notebook is resumable and has a \texttt{CORE\_ONLY} switch for free Colab.

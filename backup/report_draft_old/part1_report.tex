@@ -1,0 +1,86 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.6cm,top=1.4cm,bottom=1.5cm]{geometry}
+\usepackage{booktabs,graphicx,amsmath,amssymb,caption,enumitem,microtype}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{2.5pt}\setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlist{nosep,leftmargin=1.2em}
+\renewcommand{\arraystretch}{1.08}
+\newcommand{\dM}{\Delta M}\newcommand{\dD}{\Delta D}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{5pt}{2pt}{\normalfont\large\bfseries}}
+\makeatother
+\date{}
+\title{\vspace{-1.2em}\large\bfseries EN4554 Assignment 1, Part 1\\[2pt]\Large Does DoRA's magnitude--direction decoupling transfer to a vision--language model?\vspace{-0.4em}}
+\author{[Name, index number]}
+\begin{document}
+\maketitle\vspace{-2.2em}
+
+\section*{1\quad Central claim of DoRA}
+LoRA's low-rank update ties changes in the \emph{magnitude} and \emph{direction} of a weight matrix together, which limits what it can learn compared with full fine-tuning (FT). DoRA \cite{dora} re-parameterises $W=m\,V/\lVert V\rVert_c$ and trains the magnitude vector $m$ separately from a LoRA-adapted direction $V$, so its update pattern is closer to FT's and it outperforms LoRA (e.g.\ rank-halved DoRA beats LoRA by 1--4 points on LLaMA commonsense benchmarks).
+
+\section*{2\quad The concept we translate, and its supporting result}
+We take the paper's analysis of Sec.~3--4.1 (Fig.~2): for each weight matrix, the \emph{magnitude change} $\dM=\tfrac1k\sum_n\lvert m^n_t-m^n_0\rvert$ and \emph{direction change} $\dD=\tfrac1k\sum_n\bigl(1-\cos(V^n_t,W^n_0)\bigr)$ are computed per training checkpoint, and their correlation is reported. On VL-BART (query matrices of different layers, four checkpoints) the paper finds \textbf{LoRA $+0.83$, DoRA $-0.31$, FT $-0.62$}: LoRA changes magnitude and direction proportionally, FT does not, and DoRA lies on FT's side (first row of Table~2). We checked these numbers against the arXiv text.
+
+\section*{3\quad Translated hypothesis}
+In SmolVLM (a SigLIP vision encoder plus a SmolLM2 text decoder) fine-tuned on DocVQA:
+\textbf{H1} LoRA's $\dM$--$\dD$ correlation is positive and DoRA's is lower, closer to FT's;
+\textbf{H2} this holds within each tower and is strongest in the vision encoder;
+\textbf{H3} any accuracy gain of DoRA over LoRA is small relative to seed noise.
+The evaluation metric is the $\dM$--$\dD$ correlation itself, not accuracy; accuracy is only a side check (H3).
+
+\section*{4\quad Experimental setup}
+\textbf{Model and data.} SmolVLM-256M-Instruct ($\approx$256M parameters, within the 500M limit). DocVQA via the \texttt{nielsr/docvqa\_1200\_examples} subset: 1{,}000 training questions (from its train split) and 200 test questions (from its test split), fixed across all runs (shuffle seed 42). Text-rich documents exercise both towers. Metrics: ANLS and normalised exact match (EM); the zero-shot EM is 51.0\% normalised but 14.0\% with raw string comparison, because answers such as ``33.0.'' carry a trailing period.\\
+\textbf{Methods.} LoRA and DoRA, $r{=}4$, $\alpha{=}8$, dropout 0.05, on every linear projection of both towers (282 matrices: 72 vision, 210 text; 1.88M / 2.12M trainable parameters), lr $2\!\times\!10^{-4}$, fp16, 1 epoch = 125 optimiser steps (batch 2, accumulation 4), loss on answer tokens only. Full FT (reference): fp32 weights with fp16 autocast, lr $5\!\times\!10^{-6}$ (at $2\!\times\!10^{-5}$ the encoder was disrupted: training loss plateaued at 0.57 and ANLS fell to 50.0, below zero-shot, so it is reported only as a sensitivity run). The three core methods use seeds 42, 43, 44; rank-16 and modality ablations use seed 42.\\
+\textbf{Measurement.} $\dM,\dD$ are computed per matrix in fp32 from the unrounded effective weights (fp16 rounding would swamp LoRA's small updates; our computation reproduces PEFT's merged weights to a relative error of $3$--$4\!\times\!10^{-4}$) at 25/50/75/100\% of training, along the output rows of $W\!\in\!\mathbb{R}^{\text{out}\times\text{in}}$, the axis PEFT's DoRA normalises. (The paper defines $m$ over the $k$ columns of $W\!\in\!\mathbb{R}^{d\times k}$, which is ambiguous between this and input channels, so we also report the input-channel axis.) We report Pearson $\rho$ across matrices, split by tower; ANLS differences use a paired bootstrap over the 200 test questions (10k resamples).\\
+\textbf{Compute.} One RTX 3090, about 4.5\,h for the 14 runs; the notebook is fp16, resumable per run, and has a \texttt{CORE\_ONLY} switch for a free Colab session.
+
+\section*{5\quad Results and interpretation}
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lccc@{}}\toprule
+Model (3 seeds unless noted) & ANLS & EM & Trainable\\\midrule
+Zero-shot (no adaptation) & 53.5 & 51.0 & --\\
+LoRA $r{=}4$ & $61.7\pm1.5$ & $53.5\pm1.0$ & 0.73\%\\
+DoRA $r{=}4$ & $62.0\pm1.9$ & $53.7\pm0.6$ & 0.82\%\\
+Full FT (lr $5\!\times\!10^{-6}$) & $61.5\pm1.0$ & $52.2\pm0.8$ & 100\%\\\bottomrule
+\end{tabular}
+\caption{Accuracy (mean $\pm$ s.d.\ over seeds). Seed 42 only (ANLS / EM): LoRA $r{=}16$ 62.1 / 51.5; DoRA $r{=}16$ 63.4 / 50.0; DoRA vision-only 62.0 / 50.5; DoRA text-only 63.6 / 55.5; FT at lr $2\!\times\!10^{-5}$ 50.0 / 40.0. Paired bootstrap ANLS differences: DoRA$-$LoRA $+0.3$ [95\% CI $-1.2,+1.9$]; FT$-$LoRA $-0.2$ [$-3.5,+3.0$]; FT$-$DoRA $-0.5$ [$-3.8,+2.6$]; all CIs contain 0.}
+\end{table}
+
+\textbf{Accuracy (H3).} All three methods improve ANLS by about 8 points over zero-shot (EM by only 1--3), and none differs measurably from another: DoRA brings no accuracy benefit here. The gain is concentrated in ANLS rather than EM, i.e.\ it mostly reflects closer-but-not-always-exact answers.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lcccccc@{}}\toprule
+& \multicolumn{3}{c}{Vision tower} & \multicolumn{3}{c}{Text tower}\\\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+View & LoRA & DoRA & FT & LoRA & DoRA & FT\\\midrule
+\emph{Paper (VL-BART, query, pooled steps)} & \multicolumn{6}{c}{LoRA $+0.83$\quad DoRA $-0.31$\quad FT $-0.62$}\\\midrule
+V1 all matrices, final checkpoint & $+0.71$ & $-0.16$ & $-0.28$ & $+0.23$ & $-0.10$ & $-0.11$\\
+V2 \quad as V1, matrix type controlled & $+0.25$ & $\phantom{+}0.00$ & $+0.01$ & $+0.12$ & $+0.01$ & $-0.13$\\
+V3 query only, final checkpoint & $+0.37$ & $+0.18$ & $-0.79$ & $+0.56$ & $+0.28$ & $-0.36$\\
+V4 query only, 4 checkpoints pooled & $+0.91$ & $+0.90$ & $+0.26$ & $+0.67$ & $+0.48$ & $+0.11$\\
+V5 all matrices, input-channel axis & $+0.34$ & $+0.18$ & $-0.36$ & $+0.10$ & $-0.25$ & $-0.10$\\\bottomrule
+\end{tabular}
+\caption{Pearson $\rho(\dM,\dD)$ across weight matrices, mean over 3 seeds (per-seed ranges are within $0.15$ except V2 LoRA vision, $+0.10$ to $+0.39$, and V3 vision, LoRA $+0.07$ to $+0.56$ and DoRA $-0.20$ to $+0.43$). Points per run: V1/V2/V5 72 vision, 210 text; V3 12 and 30; V4 48 and 120. V2 de-means $\dM,\dD$ within each module type; V3/V4 mimic the paper's query-matrix setting. V2--V5 were added after inspecting Fig.~1 and are post-hoc.}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\textwidth]{../outputs/part1_v2/fig1_dm_dd_scatter.png}
+\caption{$\dM$ vs $\dD$ per matrix (seed 42, final checkpoint, V1). The low-left cluster in LoRA's vision panel is the 12 vision \texttt{fc2} matrices; without them LoRA's vision $\rho$ drops from $+0.66$ to $-0.10$. DoRA's $\dM$ is $\approx$12--14$\times$ LoRA's at the same $\dD$.}
+\end{figure}
+
+\textbf{Coupling (H1).} The \emph{ordering} reproduces robustly: LoRA has the highest correlation in all 10 view$\times$tower cells of Table~2 (one a tie, V4 vision), and DoRA is at or above FT in 9 of 10 (the exception is V5, text). The paper's \emph{signs} do not: DoRA is negative only in V1 and V5-text, and positive in V3, V4 and V5-vision, so the paper's $-0.31$ is not robustly reproduced. FT is negative in V1, V3 and V5 but positive when checkpoints are pooled (V4), where training progress alone makes $\dM$ and $\dD$ grow together. H1 is therefore supported in ordering and weaker in strength: DoRA moves the update pattern from LoRA's toward FT's, without reaching FT's.
+
+\textbf{Confounding by matrix type, and H2.} The strikingly large V1 numbers (LoRA vision $+0.71$ vs.\ DoRA $-0.16$) are inflated by composition: vision \texttt{fc2} matrices have half the $\dM$ of the other types (seed 42: $0.79$ vs.\ $1.57$--$1.67\!\times\!10^{-4}$), creating a between-type trend. Controlling for type (V2) cuts LoRA's $\rho$ to $+0.25$ / $+0.12$ (vision / text; positive in every seed), while DoRA is $\approx0$ and FT is $0$ to $-0.13$. The paper's query-only setting has no such confounder, which is why V3--V4 are the fairer replication. H2 is only partly supported: the ordering holds within each tower, and LoRA's coupling is larger in the vision tower in four of five views (all but V3), but DoRA's reduction relative to LoRA is larger in the vision tower only in V1 and V2, the views most affected by matrix type.
+
+\textbf{Further observations (single seed, untested for significance).} DoRA's $\rho$ is higher at $r{=}16$ than $r{=}4$ in the vision tower ($+0.26$ vs.\ $-0.16$, V1), i.e.\ less decoupling at higher rank. DoRA moves magnitude about 12--14$\times$ more than LoRA at the same $\dD$ (mean $\dM$ $1.96\!\times\!10^{-3}$ vs.\ $1.45\!\times\!10^{-4}$, vision), possibly a learning-rate effect on $m$ that we did not test. Adapting only the text tower matched or exceeded adapting both (ANLS 63.6, EM 55.5 vs.\ 62.0 / 50.5 vision-only), suggesting the vision encoder's adaptation is not needed for this task.
+
+\textbf{Conclusion.} The claim transfers partially. What carries over to a vision--language model is that LoRA couples magnitude and direction more strongly than DoRA or FT, and that DoRA falls between LoRA and FT (or ties one of them); this is stable over seeds and holds in nearly every analysis variant. What does not carry over cleanly is the paper's sign pattern (DoRA clearly negative like FT), which depends on whether matrix types are mixed, on the axis and on pooling over checkpoints, and DoRA gives no measurable accuracy gain on DocVQA at this scale.
+
+\textbf{Limitations.} One task, one 256M model, one short epoch; FT is sensitive to its learning rate, so ``what FT does'' is only defined for a well-trained FT run; correlation CIs from matrix bootstrap are computed on the first seed only; query-only views have only 12 / 30 matrices; the paper's column/row convention is ambiguous (V5 covers the other axis). Code: \texttt{LoRA\_finetune.ipynb} (seeds 42--44, all numbers above are in \texttt{outputs/part1\_v2/}).
+
+\begin{thebibliography}{9}\small
+\bibitem{dora} S.-Y.~Liu et al. DoRA: Weight-decomposed low-rank adaptation. arXiv:2402.09353, 2024.
+\end{thebibliography}
+\end{document}

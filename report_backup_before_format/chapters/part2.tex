@@ -1,0 +1,48 @@
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Part 2: tool-calling agent, one-page write-up
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\small
+\textbf{Setup.} Qwen2.5-0.5B-Instruct in an agent loop (generate, parse the \texttt{<tool\_call>} JSON, execute, feed back the result; stops on a plain answer or after 4 steps) with four tools over made-up data: \texttt{get\_campus\_weather}, \texttt{check\_inventory}, \texttt{convert\_units} and \texttt{calculate}. Data are generated from templates: 440 training requests (weather 100, inventory 100, conversion 80, arithmetic 60, two-step price chains 40, no tool 60) and a held-out test of 100 (75 tool, 25 no-tool) with disjoint phrasing (86 unique queries; all 10 two-step items share one template), plus a 100-request \emph{stress set} (unseen phrasings, larger numbers, 30 abstention questions incl.\ tool-adjacent traps). LoRA: $r{=}16$, $\alpha{=}32$, dropout 0.05 on all attention and MLP projections (8.8M trainable, 1.75\%), lr $2\times10^{-4}$, 3 epochs, fp16, seed 42, loss on assistant turns only.
+
+\begin{table}[h]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccc}
+\toprule
+& \multicolumn{4}{c}{Main test (100)} & \multicolumn{4}{c}{Stress set (100)}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+& Valid & Acc. & Abst. & Succ. & Valid & Acc. & Abst. & Succ.\\
+\midrule
+Baseline & 93.3 & 80.0 & 40.0 & 70.0 & 100 & 72.9 & 46.7 & 60.0\\
+Baseline + better prompt & 98.7 & 84.0 & 36.0 & 68.0 & -- & -- & -- & --\\
+LoRA & 100 & 100 & 96.0 & 95.0 & 97.1 & 90.0 & 100 & 85.0\\
+\bottomrule
+\end{tabular}
+\caption{Call validity, call accuracy, abstention, task success (\%). Three same-seed training runs gave 95, 92 and 95\% main-test success.}
+\end{table}
+
+\textbf{Failure analysis.} Table~\ref{tab:fail} lists all failures on both sets (baseline 30 + 40, LoRA 5 + 15). \emph{Fixed:} the baseline calls tools for general-knowledge questions (weather for ``capital of Australia''), maps every ``combined price'' request to \texttt{convert\_units} (kg$\to$USD) and sometimes asks for the part code instead of calling; LoRA removes almost all of this. \emph{Not fixed:} on the stress set both models drop the parentheses in arithmetic such as \texttt{(256 + 43) * 3}, which never occurs in training, and neither reliably completes two-step price chains with larger quantities: the baseline stops after \texttt{check\_inventory} 10 times, LoRA twice and once copies ``29'' as 2 (training used quantities 2--6). \emph{Introduced:} LoRA writes invalid JSON for two parenthesised expressions (\texttt{"256 + 43" * 3}) and makes more factual slips. Closed-book, the base model answers 24 of 25 no-tool questions and LoRA 22, so some factual errors are forgetting and the rest were hidden behind the baseline's spurious calls. (Two stress ``errors'', silica and neutrophils, are acceptable answers our matcher rejects.)
+
+\begin{table}[h]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccl}
+\toprule
+Failure category & Base & LoRA & Outcome\\
+\midrule
+unnecessary call & 31 & 1 & fixed\\
+wrong tool & 15 & 0 & fixed\\
+missed call (asks instead of calling) & 5 & 0 & fixed\\
+wrong step count / ignored result & 12 & 2 & mostly fixed\\
+wrong argument & 4 & 3 & not fixed\\
+wrong format (invalid JSON) & 0 & 2 & introduced\\
+wrong factual answer & 3 & 12 & introduced / exposed\\
+\midrule
+Total (200 requests) & 70 & 20 & \\
+\bottomrule
+\end{tabular}
+\caption{Failure categories on the main test and stress set combined.}
+\label{tab:fail}
+\end{table}
+
+\textbf{Would a better prompt have been enough?} Probably not for this model. An improved prompt written after reading the baseline failures (tool rules, a pricing recipe, ``no tool for general knowledge'') raised call validity to 98.7\% but left task success at 68\% (70\% before): the same 10 price requests still fail (it now invents a price instead of looking one up). A prompt fixes the format, not the 0.5B model's tool selection and abstention, which fine-tuning did.

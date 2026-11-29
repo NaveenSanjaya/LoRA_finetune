@@ -1,0 +1,120 @@
+{
+  "0_zero_shot": {
+    "anls": 53.497365091335105,
+    "exact_match": 14.000000000000002
+  },
+  "1_lora_r16": {
+    "anls": 62.09167025190474,
+    "exact_match": 51.0,
+    "correlations": {
+      "all": {
+        "pearson_r": 0.11599810421466827,
+        "p_value": 1.1174872809372762e-214
+      },
+      "vision": {
+        "pearson_r": 0.14465446770191193,
+        "p_value": 9.48684543069873e-87
+      },
+      "text": {
+        "pearson_r": 0.0351073332130909,
+        "p_value": 3.875584212585269e-16
+      }
+    },
+    "final_loss": 0.31762977614998816
+  },
+  "3_dora_r16": {
+    "anls": 63.41687725050703,
+    "exact_match": 50.0,
+    "correlations": {
+      "all": {
+        "pearson_r": 0.46206292510032654,
+        "p_value": 0.0
+      },
+      "vision": {
+        "pearson_r": 0.05544845014810562,
+        "p_value": 4.9507468951032176e-14
+      },
+      "text": {
+        "pearson_r": 0.14529360830783844,
+        "p_value": 2.0307434075425244e-251
+      }
+    },
+    "final_loss": 0.38233753070235255
+  },
+  "2_lora_r4": {
+    "anls": 61.94274856000338,
+    "exact_match": 53.0,
+    "correlations": {
+      "all": {
+        "pearson_r": 0.04287697747349739,
+        "p_value": 9.81113229487618e-31
+      },
+      "vision": {
+        "pearson_r": 0.0870211198925972,
+        "p_value": 2.541909728910925e-32
+      },
+      "text": {
+        "pearson_r": 0.016833949834108353,
+        "p_value": 9.487885881904876e-05
+      }
+    },
+    "final_loss": 0.2664259171113372
+  },
+  "4_dora_r4": {
+    "anls": 63.936645427424125,
+    "exact_match": 53.5,
+    "correlations": {
+      "all": {
+        "pearson_r": 0.47074583172798157,
+        "p_value": 0.0
+      },
+      "vision": {
+        "pearson_r": 0.003978891298174858,
+        "p_value": 0.5890922932548263
+      },
+      "text": {
+        "pearson_r": 0.15929660201072693,
+        "p_value": 1.9662498469958616e-302
+      }
+    },
+    "final_loss": 0.2723849266767502
+  },
+  "5_dora_r4_vision_only": {
+    "anls": 62.182090389672915,
+    "exact_match": 51.0,
+    "correlations": {
+      "all": {
+        "pearson_r": 0.015539998188614845,
+        "p_value": 0.034878587695487594
+      },
+      "vision": {
+        "pearson_r": 0.015539998188614845,
+        "p_value": 0.034878587695487594
+      },
+      "text": {
+        "pearson_r": null,
+        "p_value": null
+      }
+    },
+    "final_loss": 0.29211308173835276
+  },
+  "5_dora_r4_text_only": {
+    "anls": 63.60872903785887,
+    "exact_match": 55.50000000000001,
+    "correlations": {
+      "all": {
+        "pearson_r": 0.1614893078804016,
+        "p_value": 7.2491736161704e-311
+      },
+      "vision": {
+        "pearson_r": null,
+        "p_value": null
+      },
+      "text": {
+        "pearson_r": 0.1614893078804016,
+        "p_value": 7.2491736161704e-311
+      }
+    },
+    "final_loss": 0.25355556346476077
+  }
+}

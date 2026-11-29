@@ -1,0 +1,21 @@
+\sect{2. Experimental Setup}
+\begin{itemize}
+\item \textbf{Model and data:} SmolVLM-256M-Instruct ($\approx$256M parameters, within the 500M limit); DocVQA~\cite{mathew2021docvqa} subset \texttt{nielsr/docvqa\_1200\_examples}: 1,000 training and 200 test questions, identical in every run.
+\item \textbf{Metrics:} ANLS~\cite{biten2019anls} and normalised exact match (EM). Zero-shot EM is 51.0\% normalised but 14.0\% on raw strings, because answers such as ``33.0.'' carry a trailing period.
+\item \textbf{LoRA and DoRA:} $r{=}4$, $\alpha{=}8$, dropout 0.05 on every linear projection of both towers (282 matrices: 72 vision, 210 text); lr $2\times10^{-4}$, fp16, one epoch (125 steps), loss on answer tokens only.
+\item \textbf{Full FT (reference):} fp32 weights, fp16 autocast, lr $5\times10^{-6}$. At $2\times10^{-5}$ it degraded the model (ANLS 50.0, below zero-shot) and is kept only as a sensitivity run.
+\item \textbf{Seeds:} 42, 43, 44 for the three methods; rank-16 and modality ablations use seed 42 only.
+\item \textbf{Measurement:} $\Delta M$, $\Delta D$ per matrix in fp32 from the unrounded effective weights (fp16 rounding would swamp LoRA's small updates; checked against PEFT's merge to $3$--$4\times10^{-4}$), at 25/50/75/100\% of training, along the output rows of $W\in\mathbb{R}^{\text{out}\times\text{in}}$ (the axis PEFT's DoRA normalises; the paper's ``columns'' are ambiguous, so V5 uses input channels).
+\item \textbf{Statistics:} Pearson $\rho$ across matrices, split by tower; accuracy differences by paired bootstrap over the 200 test questions (10k resamples).
+\item \textbf{Compute:} One RTX 3090, 4.5\,h for 14 runs; the notebook is resumable and has a \texttt{CORE\_ONLY} switch for free Colab.
+\end{itemize}
+
+\textbf{Analysis views.} The correlation $\rho(\Delta M,\Delta D)$ can be computed in several ways, and the answer might depend on the choice. We therefore report five views:
+\begin{itemize}
+\item \textbf{V1:} all adapted matrices, final checkpoint. One point per matrix (72 vision, 210 text).
+\item \textbf{V2:} as V1, but matrix type (e.g.\ \texttt{q\_proj}, \texttt{fc2}) is controlled: each type's average $\Delta M$ and $\Delta D$ is subtracted first, so $\rho$ compares matrices \emph{within} a type, not between types.
+\item \textbf{V3:} query matrices (\texttt{q\_proj}) only, final checkpoint, as in the paper, which analyses query matrices only.
+\item \textbf{V4:} query matrices only, with all four checkpoints pooled (the paper's Fig.~2 style). Training progress alone raises both $\Delta M$ and $\Delta D$, which pushes this view positive.
+\item \textbf{V5:} as V1, but $\Delta M$ and $\Delta D$ are taken along the input channels instead of the output rows.
+\end{itemize}
+
